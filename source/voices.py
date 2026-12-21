@@ -8,12 +8,12 @@ VDIR = f"{config.BUILD}/show/voice"
 os.makedirs(VDIR, exist_ok=True)
 SR0 = 24000
 
-#           tts voice, speak speed, f0 ratio, formant warp
+#           tts voice, speak speed, f0 ratio, formant warp, intonation (how bouncy the speaking melody is)
 VOICE = {
-    "bubbs": ("af_heart", 0.92, 1.00, 1.00),
-    "pip":   ("af_nova",  1.00, 1.32, 1.17),
-    "momo":  ("af_bella", 0.92, 1.22, 1.13),
-    "tuck":  ("af_river", 0.84, 1.10, 1.09),
+    "bubbs": ("af_heart", 0.95, 1.03, 1.00, 1.25),   # warm, curious leader, smiles while talking
+    "pip":   ("af_nova",  1.08, 1.36, 1.18, 1.40),   # tiny excitable chick, fast and squeaky
+    "momo":  ("af_bella", 0.94, 1.24, 1.13, 1.30),   # sweet, giggly, kind bunny
+    "tuck":  ("af_river", 0.80, 1.07, 1.07, 0.80),   # slow, sleepy, deadpan funny turtle
 }
 SAY = {"E": "ee", "I": "eye", "O": "oh", "a": "uh", "A": "ay", "the": "the", "moo": "moo", "baa": "bah",
        "woof": "woof", "oink": "oink", "quack": "quack", "Momo": "Mo mo", "Bubbs": "Bubs", "la": "lah"}
@@ -65,20 +65,25 @@ def _cached(tag, fn):
 
 def speak(who, text):
     """Path to a spoken line in the character's voice."""
-    v, spd, fr, al = VOICE[who]
+    v, spd, fr, al, ex = VOICE[who]
 
     def make():
         x = _tts(text, v, spd)
-        if fr == 1 and al == 1:
+        if fr == 1 and al == 1 and ex == 1:
             return x
         f0, sp, ap = _analyse(x)
+        vo = f0 > 0
+        if ex != 1 and vo.sum() > 4:
+            lf = np.log(np.where(vo, f0, 1.0))
+            med = np.median(lf[vo])
+            f0 = np.where(vo, np.exp(med + np.clip((lf - med) * ex, -.9, .9)), 0.0)
         return _norm(pw.synthesize(f0 * fr, _warp(sp, al), ap, SR0, 5.0))
     return _cached(f"say|{who}|{text}|{VOICE[who]}", make)
 
 
 def sing(who, word, hz, durs):
     """Path to `word` sung on notes `hz` (list) lasting `durs` seconds each."""
-    v, spd, fr, al = VOICE[who]
+    v, spd, fr, al, _ = VOICE[who]
 
     def make():
         x = _tts(SAY.get(word, word), v, 1.0)

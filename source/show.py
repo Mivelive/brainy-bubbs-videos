@@ -205,9 +205,33 @@ def bg(name):
                     r = rnd.randrange(42, 74)
                     E(cx + k * 62 - r, cy - r + rnd.randrange(-14, 14), cx + k * 62 + r, cy + r, (255, 255, 255, 215))
         far, near = {"night": ("#2f6b5e", "#24594d"), "farm": ("#9fdc6a", "#74c64d"), "pond": ("#9be08a", "#6fcf74"),
-                     "sunset": ("#8fd07a", "#62b85a")}.get(name, ("#a6e36f", "#79cf52"))
+                     "sunset": ("#8fd07a", "#62b85a"), "forest": ("#5fb85a", "#4aa34c")}.get(name, ("#a6e36f", "#79cf52"))
+        if name == "beach":                                       # sea, sand and a palm tree
+            d.rectangle([0, 560 * S, W * S, 780 * S], fill=(64, 170, 235, 255))
+            d.rectangle([0, 560 * S, W * S, 600 * S], fill=(110, 200, 250, 255))
+            for i in range(14):
+                x = i * 150 + 30
+                E(x, 640 + (i % 3) * 40, x + 110, 652 + (i % 3) * 40, (225, 245, 255, 220))
+            E(-300, 720, 2220, 1600, (255, 222, 150, 255))
+            E(-200, 760, 2120, 1600, (255, 232, 170, 255))
+            RR(150, 330, 190, 800, 16, (176, 116, 70, 255))
+            for a in range(6):
+                ang = math.pi * (1.05 + a * .18)
+                cx, cy = 170 + 150 * math.cos(ang), 330 + 70 * math.sin(ang) + 40
+                E(cx - 120, cy - 34, cx + 120, cy + 34, (60, 170, 80, 255))
+            for x, y, c in ((520, 940, (255, 140, 120)), (1420, 990, (255, 190, 90)), (1750, 900, (255, 160, 200))):
+                for a in range(5):
+                    E(x + 22 * math.cos(a * 1.257) - 16, y + 22 * math.sin(a * 1.257) - 16, x + 22 * math.cos(a * 1.257) + 16, y + 22 * math.sin(a * 1.257) + 16, c + (255,))
+            im.alpha_composite(ov.resize((W, H), Image.LANCZOS))
+            return im.convert("RGB")
         E(-300, 640, 1100, 1500, R.rgb(far) + (255,))
         E(700, 600, 2300, 1500, R.rgb(far) + (255,))
+        if name == "forest":                                      # big round trees and mushrooms
+            for i, (x, hh, r) in enumerate([(90, 330, 150), (420, 380, 170), (760, 300, 130), (1150, 360, 160), (1480, 320, 150), (1800, 380, 170)]):
+                RR(x - 26, 700 - hh, x + 26, 760, 14, (150, 98, 60, 255))
+                for k, (ox, oy, rr) in enumerate([(0, -40, r), (-r * .6, 10, r * .7), (r * .6, 10, r * .7)]):
+                    g = (52 + k * 14, 150 + k * 12, 70, 255)
+                    E(x + ox - rr, 700 - hh + oy - rr, x + ox + rr, 700 - hh + oy + rr, g)
         if name == "farm":
             RR(120, 400, 480, 700, 12, (214, 64, 64, 255))      # barn
             d.polygon([(100 * S, 410 * S), (300 * S, 270 * S), (500 * S, 410 * S)], fill=(170, 40, 46, 255))
@@ -235,6 +259,12 @@ def bg(name):
             E(545, 392, 1375, 624, (110, 190, 255, 255))
             for x, y in ((640, 440), (1180, 560), (900, 590)):
                 E(x, y, x + 110, y + 14, (220, 240, 255, 200))
+        if name == "forest":
+            for x, y, c in ((260, 1010, (235, 70, 70)), (1010, 1040, (255, 150, 60)), (1690, 1000, (235, 70, 70))):
+                RR(x - 14, y - 10, x + 14, y + 40, 8, (255, 245, 225, 255))
+                d.pieslice([(x - 50) * S, (y - 44) * S, (x + 50) * S, (y + 30) * S], 180, 360, fill=c + (255,))
+                for dx, dy2 in ((-22, -18), (10, -26), (26, -10)):
+                    E(x + dx - 7, y + dy2 - 7, x + dx + 7, y + dy2 + 7, (255, 255, 255, 255))
         if not night:
             for _ in range(26):                                   # flowers
                 x, y = rnd.randrange(40, W - 40), rnd.randrange(990, 1070)
@@ -358,13 +388,17 @@ class Seg:
         f = int((self.t0 + t) * FPS)
         return int(e[f]) if 0 <= f < len(e) else 0
 
-    def actor(self, frame, who, t, dy=0, angle=0, arms=0, scale=1.0, x=None):
+    def actor(self, frame, who, t, dy=0, angle=0, arms=0, scale=1.0, x=None, blink=None):
         T = self.t0 + t
-        blink = 1 if (T + ORDER.index(who) * .83) % 3.7 < .13 else 0
+        if blink is None:
+            blink = 1 if (T + ORDER.index(who) * .83) % 3.7 < .13 else 0
         R.put(frame, chars.sprite(who, self.mouth(who, t), blink, arms), x if x is not None else XS[who], CY + dy, CWID * scale, angle)
 
     def base(self):
         return bg(self.bgname).copy()
+
+
+PERS = {"pip": (7.5, 30), "bubbs": (4.2, 16), "momo": (5.2, 24), "tuck": (2.6, 9)}   # talking bounce rate, height
 
 
 class Talk(Seg):
@@ -375,9 +409,14 @@ class Talk(Seg):
         for ln in lines:
             who, text = ln[0], ln[1]
             d = self.say(t, who, text)
-            self.lines.append((t, t + d, who, text, ln[2] if len(ln) > 2 else None))
+            fx = ln[3] if len(ln) > 3 else None
+            self.lines.append((t, t + d, who, text, ln[2] if len(ln) > 2 else None, fx))
             if len(ln) > 2 and ln[2]:
                 self.sfx.append((t, "pop"))
+            if fx and fx not in ("laugh", "jump"):
+                self.sfx.append((t + .05, "hit:" + fx))
+            if fx == "laugh":
+                self.sfx.append((t + d * .5, "hit:boing"))
             t += d + .45
         self.dur = t + tail
 
@@ -392,10 +431,34 @@ class Talk(Seg):
             k = R.pop(t, prop[0], .4)
             if k > 0:
                 put_fit(f, thing(prop[4]), 960, 400 + 10 * math.sin(t * 2.2), 330 * k)
-        for who in self.cast:
+        T = self.t0 + t
+        for j, who in enumerate(self.cast):
             sp = cur and cur[2] == who
-            dy = -abs(math.sin((t - cur[0]) * 5.2)) * 20 if sp else 4 * math.sin(t * 1.7 + XS[who])
-            self.actor(f, who, t, dy, arms=1 if sp and t - cur[0] < .7 else 0, scale=1.06 if sp else 1.0)
+            rate, amp = PERS[who]
+            ang, blink = 0.0, None
+            if sp:
+                ts = t - cur[0]
+                dy = -abs(math.sin(ts * rate)) * amp * (2.6 if len(cur) > 5 and cur[5] == "jump" else 1)
+                ang = {"momo": 6 * math.sin(ts * 5), "tuck": 4 * math.sin(ts * 2.6), "bubbs": 3 * math.sin(ts * 2.2), "pip": 5 * math.sin(ts * 9)}[who]
+            else:
+                if who == "pip":                       # can't keep still: little hops
+                    ph = (T + j * 1.1) % 4.3
+                    dy = -math.sin(ph / .45 * math.pi) * 34 if ph < .45 else 3 * math.sin(T * 3)
+                elif who == "momo":                    # bunny hop now and then, gentle sway
+                    ph = (T + 2.0) % 6.1
+                    dy = -math.sin(ph / .5 * math.pi) * 28 if ph < .5 else 3 * math.sin(T * 1.6)
+                    ang = 3 * math.sin(T * 1.3)
+                elif who == "bubbs":                   # floats like a bubble
+                    dy = 11 * math.sin(T * 1.3)
+                    ang = 2 * math.sin(T * .9)
+                else:                                  # Tuck: slow breathing, sometimes dozes off
+                    dy = 3 * math.sin(T * .9)
+                    if T % 23 < 1.8:
+                        blink = 1
+                        ang = -5
+                if cur and len(cur) > 5 and cur[5] == "laugh":
+                    dy = -abs(math.sin((t - cur[0]) * 9 + j)) * 18
+            self.actor(f, who, t, dy, ang, arms=1 if sp and t - cur[0] < .7 else 0, scale=1.06 if sp else 1.0, blink=blink)
         if cur:
             who, lines = cur[2], wrap(cur[3])
             hh = 120 if len(lines) == 1 else 190
