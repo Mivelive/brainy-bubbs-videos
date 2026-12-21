@@ -76,9 +76,67 @@ def _shaker(seed=0):
     return (lfilter(b, a, nz) * np.exp(-np.arange(n) / SR * 70)).astype(np.float32)
 
 
-def backing(nbars, beat, chord_at, soft=False):
+@functools.lru_cache(None)
+def hit_sfx(kind):
+    """Short silly sound effects that land on the beat."""
+    t = lambda d: np.arange(int(d * SR)) / SR
+    if kind == "clap":
+        return A.sfx_clap() * 1.3
+    if kind == "stomp":
+        x = t(.35)
+        return (np.sin(2 * np.pi * (40 * x + 90 * (1 - np.exp(-x * 25)) / 25)) * np.exp(-x * 11) * 1.2).astype(np.float32)
+    if kind == "boing":
+        x = t(.55)
+        f = 180 + 420 * np.exp(-x * 7)
+        return (np.sin(2 * np.pi * np.cumsum(f * (1 + .18 * np.sin(2 * np.pi * 22 * x))) / SR) * np.exp(-x * 4.5) * .8).astype(np.float32)
+    if kind == "honk":
+        x = t(.32)
+        y = np.sign(np.sin(2 * np.pi * 330 * x)) * .5 + np.sign(np.sin(2 * np.pi * 415 * x)) * .35
+        b, a = butter(2, 2200 / (SR / 2))
+        return (lfilter(b, a, y) * np.minimum(1, x / .01) * np.minimum(1, (.32 - x) / .05) * .55).astype(np.float32)
+    if kind in ("slide", "tweet"):
+        x = t(.5)
+        f = 500 + 1300 * (x / .5) if kind == "tweet" else 1600 - 1200 * (x / .5)
+        return (np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * x / .5) * .45).astype(np.float32)
+    if kind == "pop":
+        x = t(.12)
+        return (np.sin(2 * np.pi * np.cumsum(900 - 5000 * x) / SR) * np.exp(-x * 40) + np.random.default_rng(1).standard_normal(len(x)) * np.exp(-x * 90) * .5).astype(np.float32)
+    if kind == "bonk":
+        x = t(.3)
+        return ((np.sin(2 * np.pi * np.cumsum(700 - 900 * x) / SR) + .4 * np.sin(2 * np.pi * 1870 * x)) * np.exp(-x * 16) * .7).astype(np.float32)
+    if kind in ("tick", "tock"):
+        return A.sfx_tok(kind == "tick") * .9
+    if kind == "dong":
+        x = t(1.4)
+        return ((np.sin(2 * np.pi * 392 * x) + .5 * np.sin(2 * np.pi * 784 * 1.003 * x) + .3 * np.sin(2 * np.pi * 1176 * x)) * np.exp(-x * 2.5) * .5).astype(np.float32)
+    raise KeyError(kind)
+
+
+HIT_LABEL = {"clap": "clap!", "stomp": "stomp!", "boing": "boing!", "honk": "honk!", "slide": "wheee!", "tweet": "tweet!", "pop": "POP!",
+             "bonk": "bonk!", "tick": "tick", "tock": "tock", "dong": "DONG!"}
+
+
+def backing(nbars, beat, chord_at, soft=False, groove=False):
     buf = np.zeros(int(nbars * 4 * beat * SR) + SR * 3, np.float32)
     kick, shk = _kick(), _shaker()
+    if groove:          # bouncy party beat: octave-jumping bass, off-beat stabs, big claps on 2 and 4
+        clap = A.sfx_clap()
+        for b in range(nbars):
+            for half in (0, 1):
+                root, iv = chord_at(b, half)
+                t0 = (b * 4 + half * 2) * beat
+                for k, (dt, iv2, g) in enumerate([(0, 0, .30), (.5, 12, .17), (1, 7, .24), (1.5, 12, .17)]):
+                    A.add(buf, A.tone(mhz(36 + root + iv2), beat * .48, "bass"), t0 + dt * beat, g)
+                for dt in (.5, 1.5):
+                    for k in iv:
+                        A.add(buf, A.tone(mhz(60 + root + k), .22, "mar"), t0 + dt * beat, .075)
+                A.add(buf, kick, t0, .42)
+                if half == 1:
+                    A.add(buf, kick, t0 + 1.5 * beat, .2)
+                A.add(buf, clap, t0 + beat, .16)
+                for e in range(4):
+                    A.add(buf, shk, t0 + e * beat / 2, .065 if e % 2 else .03)
+        return buf
     for b in range(nbars):
         for half in (0, 1):
             root, iv = chord_at(b, half)
@@ -410,7 +468,7 @@ class Game(Seg):
 
 
 class Song(Seg):
-    def __init__(self, title, bgname, bpm, mel, chords, verses, tr=0, gap=4, soft=False, lead_col="#ff5d8f", intro_say=None):
+    def __init__(self, title, bgname, bpm, mel, chords, verses, tr=0, gap=4, soft=False, lead_col="#ff5d8f", intro_say=None, groove=False):
         super().__init__()
         self.title, self.bgname, self.verses, self.col = title, bgname, verses, lead_col
         beat = self.beat = 60.0 / bpm
@@ -421,6 +479,7 @@ class Song(Seg):
         chords = [c.split("/") * (1 if "/" in c else 2) for c in chords]
         assert len(chords) == nb, (title, len(chords), nb)
         IB = 8
+        self.hits = []          # (t, kind) silly sound effects sung as '*kind' tokens
         self.vstart, self.words, self.lines = [], [], []     # words: (t0, t1, text, line_id); lines: (t0, verse, who, [word idx])
         t = IB * beat
         bars = ["i", "i"]
@@ -437,6 +496,15 @@ class Song(Seg):
             for who, text in v["lines"]:
                 ids = []
                 for tok in text.split():
+                    if tok.startswith("*"):            # a beat filled by a sound effect instead of a sung word
+                        kind = tok[1:]
+                        n0 = notes[ni]
+                        ni += 1
+                        self.hits.append((n0[0], kind))
+                        self.sfx.append((n0[0], "hit:" + kind))
+                        ids.append(len(self.words))
+                        self.words.append((n0[0], n0[0] + n0[2], HIT_LABEL[kind], len(self.lines)))
+                        continue
                     disp, _, syl = tok.partition("=")
                     syl = (syl or disp).split("-")
                     disp = disp.replace("-", "")
@@ -466,9 +534,16 @@ class Song(Seg):
             def chord_at(b, half):
                 c = chords[0][0] if bars[b] == "i" else chords[bars[b]][half]
                 return chord_notes(c, tr)
-            buf = backing(len(bars), beat, chord_at, soft)
+            buf = backing(len(bars), beat, chord_at, soft, groove)
+            hitt = {round(h[0], 3) for h in self.hits}
             for tt, m, d in box:
-                A.add(buf, A.tone(mhz(m + 12), min(1.5, d + .5), "box"), tt, .11)
+                if round(tt, 3) not in hitt:
+                    A.add(buf, A.tone(mhz(m + 12), min(1.5, d + .5), "box"), tt, .11)
+            if groove:                              # clap-clap-clap-clap fill into every verse
+                clap = A.sfx_clap()
+                for vs in self.vstart:
+                    for i in range(4):
+                        A.add(buf, clap, vs - (2 - i * .5) * beat, .13 + .03 * i)
             r0, _ = chord_notes(chords[0][0], tr)
             for vi in range(len(verses) + 1):      # little fills in the intro and gaps
                 g0 = 0 if vi == 0 else self.vstart[vi - 1] + mb * beat if vi < len(verses) else None
@@ -538,6 +613,14 @@ class Song(Seg):
             else:
                 for i, ch in enumerate("ABC"):
                     R.put(f, R.text(ch, 230, R.PAL[i * 3], "#ffffff", 10), 700 + i * 260, 400 - abs(math.sin(ph * math.pi / 2 + i)) * 26)
+        elif v.get("many"):
+            code, n = v["many"]
+            for i in range(n):
+                x = 960 + (i - (n - 1) / 2) * 230
+                jump = abs(math.sin(ph * math.pi + i * 1.3))
+                put_fit(f, thing(code), x, 430 - jump * 120, 180, 10 * math.sin(ph * math.pi + i))
+            if len(v.get("feat2", "")):
+                put_fit(f, thing(v["feat2"]), 960, 560, 300)
         elif mode == "twinkle":
             for i in range(9):
                 x, y = 240 + i * 180, 300 + 90 * math.sin(i * 2.1)
@@ -555,6 +638,13 @@ class Song(Seg):
                         put_fit(f, thing(fc), 960 + off + 30 * math.sin(t * .9 + i), 400 + 46 * math.sin(t * 1.4 + i), 330 * k, 6 * math.sin(t * 1.1 + i))
                     else:
                         put_fit(f, thing(fc), 960 + off, 410 - abs(math.sin(ph * math.pi)) * 26, 340 * k, 5 * math.sin(ph * math.pi / 2))
+        for k, (th, kind) in enumerate(self.hits):          # comic word bursts on every sound effect
+            if th - .05 <= t < th + .7:
+                kk = R.pop(t, th - .05, .18)
+                lab = HIT_LABEL[kind]
+                s = R.text(lab, 120, R.PAL[k % 10], "#ffffff", 9)
+                x = 560 + (k * 397) % 800
+                put_fit(f, s, x, 560 - 30 * (t - th), s.img.width * kk * (1.15 - .25 * min(1, (t - th) / .7)), 12 * math.sin(k * 2.3))
         # cast
         move = v.get("move")
         singing = vs <= t < vs + (self.vstart[vi + 1] - vs if vi + 1 < len(self.vstart) else self.end - vs)
@@ -725,6 +815,8 @@ def mix(segs, total, name):
                 A.add(fx, cheer, s.t0 + t, .2)
             elif kind == "whoosh":
                 A.add(fx, whoosh, s.t0 + t, .25)
+            elif kind.startswith("hit:"):
+                A.add(fx, hit_sfx(kind[4:]), s.t0 + t, .5)
     out = v * .95 + m * .62 + fx + np.pad(bed, (0, max(0, n - len(bed))))[:n] * bedgain * .12
     out = out[:int(total * SR)]
     out[-SR:] *= np.linspace(1, 0, SR)
