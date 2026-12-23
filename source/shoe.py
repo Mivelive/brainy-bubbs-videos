@@ -197,7 +197,9 @@ class Lace(Seg):
         self.anims, self.labels, self.lines, self.sparks = [], [], [], []
         self.start = start
         cur, t = start, .6
+        self.step_items = []
         for st in steps:
+            self.step_items.append((t, st.get("items"), st.get("label")))
             keys = st.get("key") or []
             keys = [keys] if isinstance(keys, str) else list(keys)
             if st.get("label"):
@@ -236,11 +238,14 @@ class Lace(Seg):
                 a, b, k = x, y, min(1.0, (t - t0) / (t1 - t0))
         return a, b, k
 
+    def panel(self, t):
+        a, b, k = self.state(t)
+        return lace_layer(a, b, k)
+
     def draw(self, t):
         f = self.base()
         f.paste(shadow(), (PX - 20, PY - 20), shadow())
-        a, b, k = self.state(t)
-        pan = lace_layer(a, b, k)
+        pan = self.panel(t)
         f.paste(pan, (PX, PY), pan)
         for ts in self.sparks:
             if ts <= t < ts + 1.4:
