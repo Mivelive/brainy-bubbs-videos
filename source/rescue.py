@@ -176,7 +176,15 @@ def act(seg, f, who, t, x, feet, scale=1.0, dy=0.0, ang=0.0, arms=0, blink=None,
         blink = 1 if (T + SPOT.get(who, 0) * 1.7) % 3.9 < .13 else 0
     m = seg.mouth(who, t) if mouth is None else mouth
     w = 400 * scale
-    R.put(f, chars.sprite(who, m, blink, arms), x, feet - 220 * scale + dy, w, ang)
+    sq = getattr(seg, "_squash", {}).pop(who, 0.0) if PACE['anim'] else 0.0
+    if abs(sq) < .005:
+        R.put(f, chars.sprite(who, m, blink, arms), x, feet - 220 * scale + dy, w, ang)
+        return
+    im = chars.sprite(who, m, blink, arms).get(w, ang)          # squash & stretch, feet stay planted
+    nw, nh = max(4, int(im.width * (1 - sq * .6))), max(4, int(im.height * (1 + sq)))
+    im = im.resize((nw, nh), Image.BILINEAR)
+    base = feet - 220 * scale + dy + im.height / (1 + sq) / 2
+    f.paste(im, (int(x - nw / 2), int(base - nh)), im)
 
 
 def idle(who, T, fly=False):
@@ -231,6 +239,10 @@ def caption(f, who, text):
 
 
 # ------------------------------------------------------------------ the main staged scene
+# pacing knobs (the fast cut lowers these)
+PACE = dict(gap=.55, ask=3.0, wait=1.0, lead=1.0, tail=1.0, think=3.6, alarm=2.4, card=1.0, fast_title=False, short_launch=False, anim=False)
+
+
 class Scene(show.Seg):
     """bgname; place: {who: (x, feet, scale[, 'fly'])}; lines: (who, text[, opts]) or
     ("_wait", s) / ("_sfx", kind) / ("_mark", name) / ("_move", who, x, feet, dur[, hop]) / ("_movew", ...).
@@ -240,11 +252,11 @@ class Scene(show.Seg):
         self.bgname, self.place, self.hook, self.alarm, self.fogl, self.title = bgname, dict(place), hook, alarm, fog, title
         self.cast = list(place)
         self.lines, self.mark, self.asks, self.moves, self.zooms = [], {}, [], {w: [] for w in place}, []
-        t = lead
+        t = lead * PACE['lead']
         for ln in lines:
             k = ln[0]
             if k == "_wait":
-                t += ln[1]
+                t += ln[1] * PACE['wait']
                 continue
             if k == "_sfx":
                 self.sfx.append((t, ln[1] if ln[1] in ("cheer", "whoosh", "pop", "tok") else "hit:" + ln[1]))
@@ -269,14 +281,14 @@ class Scene(show.Seg):
                 self.sfx.append((t + .05, "hit:" + opt["fx"]))
             if opt.get("close"):
                 self.zooms.append((t, t + d, who))
-            t += d + opt.get("gap", .55)
+            t += d + min(opt.get("gap", .55), PACE['gap'] * (opt.get("gap", .55) / .55))
             if opt.get("ask"):
-                wait = opt["ask"] if isinstance(opt["ask"], (int, float)) and opt["ask"] is not True else 3.0
+                wait = (opt["ask"] if isinstance(opt["ask"], (int, float)) and opt["ask"] is not True else 3.0) * PACE['ask'] / 3.0
                 self.asks.append((t - .2, t + wait, who))
                 for i in range(int(wait / .6)):
                     self.sfx.append((t + .2 + i * .6, "tok"))
                 t += wait
-        self.dur = t + tail
+        self.dur = t + tail * PACE['tail']
         self.music = bed(mood, self.dur)
 
     # positions -------------------------------------------------------------
@@ -325,7 +337,42 @@ class Scene(show.Seg):
                     arms = 1
             elif cur is not None and cur["opt"].get("laugh"):
                 dy -= abs(math.sin((t - cur["t0"]) * 9 + SPOT.get(who, 0))) * 16
-            act(self, f, who, t, x, feet, sc * (1.05 if sp else 1.0), dy, ang, arms or 0, blink)
+            k_in = 1.0
+            if PACE['anim']:
+                sqd = self.__dict__.setdefault("_squash", {})
+                if sp:
+                    ph = abs(math.sin((t - cur["t0"]) * PERS[who][0]))
+                    sqd[who] = .07 * (ph - .35) * (1.6 if cur["opt"].get("jump") else 1)
+                elif not self.flying(who):
+                    sqd[who] = .012 * math.sin(T * 2.2 + SPOT.get(who, 0))
+                if not self.moves.get(who) and not getattr(self, "no_pop", False):
+                    k_in = R.pop(t, .08 + order.index(who) * .07, .42)
+                    if k_in <= 0:
+                        continue
+                if sp and t - cur["t0"] < .25:
+                    k_in *= 1 + .06 * math.sin((t - cur["t0"]) / .25 * math.pi)
+            act(self, f, who, t, x, feet, sc * (1.05 if sp else 1.0) * k_in, dy + (1 - k_in) * 120, ang, arms or 0, blink)
+            if PACE['anim'] and sp:
+                self._emote(f, who, t, cur, x, feet, sc, dy)
+
+    def _emote(self, f, who, t, cur, x, feet, sc, dy):
+        ts = t - cur["t0"]
+        hy = feet - 470 * sc + dy
+        txt = cur["text"]
+        if "!" in txt and ts < .7:                                     # sparkle burst on excited lines
+            k = ts / .7
+            rnd = random.Random(hash((who, cur["t0"])) & 0xffff)
+            for i in range(7):
+                a = rnd.uniform(0, 2 * math.pi)
+                rr = 60 + 170 * k
+                R.put(f, R.emoji("2728") if i % 2 else R.emoji("2b50"), x + rr * math.cos(a), hy + 40 + rr * math.sin(a) * .7, 46 * (1 - k * .6))
+        if txt.rstrip().endswith("?") and not cur["opt"].get("ask"):
+            k = R.pop(t, cur["t0"] + .1, .3)
+            if k > 0:
+                R.put(f, R.text("?", 110, "#ffffff", chars.CAST[who]["col"], 10), x + 150 * sc, hy - 10 + 8 * math.sin(t * 6), 70 * k, 10 * math.sin(t * 4))
+        if cur["opt"].get("laugh") and ts < 2.0:
+            k = R.pop(t, cur["t0"], .3)
+            R.put(f, R.text("ha ha!", 64, "#ffffff", chars.CAST[who]["col"], 8), x + 170 * sc, hy - 30 - 20 * math.sin(t * 7), 180 * k, -8)
 
     def draw(self, t):
         f = self.backdrop(t)
@@ -348,7 +395,10 @@ class Scene(show.Seg):
         cur = self.cur(t)
         if cur and not getattr(self, "no_caption", False):
             caption(f, cur["who"], cur["text"])
-        return f.convert("RGB") if f.mode != "RGB" else f
+        f = f.convert("RGB") if f.mode != "RGB" else f
+        if PACE['anim'] and t < .38 and not getattr(self, "no_iris", False):
+            f = iris(f, t / .38, getattr(self, "iris_col", "#ffd23f"))
+        return f
 
     def camera(self, f, t):
         z, cx, cy = 1.0, W / 2, H / 2
@@ -360,6 +410,8 @@ class Scene(show.Seg):
                     z = 1 + .16 * k
                     cx, cy = W / 2 + (x - W / 2) * k * .8, H / 2 + (feet - 230 * sc - H / 2) * k * .6
                 break
+        if PACE['anim'] and z <= 1.002:                               # slow, gentle drift in
+            z = 1 + .035 * min(1, t / max(6.0, self.dur))
         if z <= 1.002:
             return f
         w, h = W / z, H / z
@@ -368,12 +420,28 @@ class Scene(show.Seg):
         return f.crop((int(x0), int(y0), int(x0 + w), int(y0 + h))).resize((W, H), Image.BILINEAR)
 
 
+def iris(f, k, col="#ffd23f"):
+    """Circle-wipe reveal: k 0..1, the new scene opens out of a starry colour card."""
+    k = ease(k)
+    r = 40 + k * 1150
+    mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(mask).ellipse([W / 2 - r, H / 2 - r, W / 2 + r, H / 2 + r], fill=255)
+    card = Image.new("RGB", (W, H), R.rgb(col))
+    d = ImageDraw.Draw(card)
+    rnd = random.Random(7)
+    for _ in range(26):
+        x, y, s = rnd.randrange(W), rnd.randrange(H), rnd.randrange(14, 34)
+        d.ellipse([x - s, y - s, x + s, y + s], fill=(255, 255, 255))
+    card.paste(f, (0, 0), mask)
+    return card
+
+
 # ------------------------------------------------------------------ alarm + video call from a friend in need
 class Call(Scene):
     def __init__(self, caller, lines, crew_lines_first=(), mood="worry"):
         place = {"ollie": (330, 1040, .95), "fizz": (760, 1040, .95), "juno": (1170, 1040, .95), "bramble": (1590, 1040, .95), caller: (960, 520, .9)}
         self.caller = caller
-        pre = [("_sfx", "alarm"), ("_wait", 2.4)] + list(crew_lines_first) + [("_sfx", "chime"), ("_mark", "on"), ("_wait", .6)]
+        pre = [("_sfx", "alarm"), ("_wait", PACE["alarm"])] + list(crew_lines_first) + [("_sfx", "chime"), ("_mark", "on"), ("_wait", .6)]
         super().__init__("hqin", place, pre + list(lines), mood=mood, alarm=True, lead=.3)
 
     def backdrop(self, t):
@@ -421,7 +489,7 @@ class Launch(show.Seg):
         super().__init__()
         self.parts = []
         t = .4
-        for who in CREW:
+        for who in ([] if (short or PACE['short_launch']) else CREW):
             self.sfx.append((t, "hit:zoom"))
             d = self.say(t + .5, who, self.CALLS[who])
             self.parts.append((t, t + .5 + d + .4, who))
@@ -430,7 +498,7 @@ class Launch(show.Seg):
         self.sfx.append((t, "hit:chime"))
         t += self.say(t + .2, "ollie", "Sunny Bay Rescue Crew... let's go help!") + .3
         self.sfx.append((t, "cheer"))
-        self.dur = t + 1.6
+        self.dur = t + 1.6 * PACE['card']
         self.music = bed("action", self.dur)
 
     def draw(self, t):
@@ -508,7 +576,7 @@ class Travel(Scene):
 class Quiz(Scene):
     def __init__(self, bgname, place, q, options, answer, a, mood="happy", extra=()):
         self.opts, self.ans = options, answer
-        lines = list(extra) + [(q[0], q[1], {"mark": "q"}), ("_mark", "think"), ("_wait", 3.6), ("_mark", "rev"), ("_sfx", "cheer"), ("_sfx", "chime"), ("_wait", .3), (a[0], a[1])]
+        lines = list(extra) + [(q[0], q[1], {"mark": "q"}), ("_mark", "think"), ("_wait", PACE["think"]), ("_mark", "rev"), ("_sfx", "cheer"), ("_sfx", "chime"), ("_wait", .3), (a[0], a[1])]
         super().__init__(bgname, place, lines, mood=mood)
         for i in range(6):
             self.sfx.append((self.mark["think"] + .3 + i * .55, "tok"))
@@ -582,7 +650,8 @@ class MissionCard(show.Seg):
         super().__init__()
         self.num, self.name, self.icon, self.col = num, name, icon, col
         self.sfx += [(.1, "hit:zoom"), (.5, "hit:chime")]
-        self.dur = .9 + self.say(.9, "teller", f"Mission {['one', 'two', 'three', 'four', 'five', 'six'][num - 1]}: {name}!") + 1.2
+        c = PACE['card']
+        self.dur = .9 * c + self.say(.9 * c, "teller", f"Mission {['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][num - 1]}: {name}!") + 1.2 * c
         self.music = bed("action", self.dur)
         self.title = f"Mission {num}: {name}"
 
@@ -609,7 +678,10 @@ class Title(Scene):
     def __init__(self, ep, name):
         place = {w: (330 + i * 420, 1560, 1.0) for i, w in enumerate(CREW)}
         lines = [("_wait", 1.0)]
-        for i, w in enumerate(CREW):
+        if PACE['fast_title']:
+            place = {w: (330 + i * 420, 1040, 1.0) for i, w in enumerate(CREW)}
+            lines = [("_wait", .5), ("_mark", "ep"), ("ollie", f"Sunny Bay Rescue Crew! {name}!", {"jump": True})]
+        for i, w in ([] if PACE['fast_title'] else enumerate(CREW)):
             lines += [("_sfx", "pop"), ("_move", w, 330 + i * 420, 1040, .45), ("_wait", .5),
                       (w, {"ollie": "I'm Captain Ollie!", "fizz": "I'm Fizz!", "juno": "I'm Juno!", "bramble": "And I'm Bramble."}[w], {"gap": .3})]
         lines += [("_mark", "ep"), ("ollie", f"Welcome to Sunny Bay! Today's adventure is... {name}!", {"jump": True})]

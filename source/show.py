@@ -541,7 +541,7 @@ class Song(Seg):
         nb = int(round(mb / 4))
         chords = [c.split("/") * (1 if "/" in c else 2) for c in chords]
         assert len(chords) == nb, (title, len(chords), nb)
-        IB = 8
+        IB = getattr(self, 'IB', 8)
         self.hits = []          # (t, kind) silly sound effects sung as '*kind' tokens
         self.vstart, self.words, self.lines = [], [], []     # words: (t0, t1, text, line_id); lines: (t0, verse, who, [word idx])
         t = IB * beat
