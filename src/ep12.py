@@ -12,7 +12,7 @@ from bfx import FastTalk, FastGame, QuickTitle
 import nr2  # noqa: F401  (places, emoji, nursery tunes)
 from nr2 import BAA, BAA_CH, BUNS, BUNS_CH, RAIN, RAIN_CH, OLDMAN, OLDMAN_CH, baa, sleeping, bridge, buns, rain
 from ep10 import peek, NOOD
-from ep7 import colour, sea
+from ep7 import colour, sea, zoo, train, trip, zebra
 from ep1 import (busverse, where, macverse, balverse, tenverse, FRERE, FRERE_CH, WHEELS, WHEELS_CH, TEN, TEN_CH, LONDON, LONDON_CH,
                  OLDMAC, OLDMAC_CH, MARY, MARY_CH, TWINKLE, TWINKLE_CH)
 from ep3 import (HAPPY, HAPPY_CH, MONKEYS, MONKEYS_CH, HEAD, HEAD_CH, ROW, ROW_CH, NOODLE, NOODLE_CH, BINGO, BINGO_CH, HICKORY, HICKORY_CH,
@@ -26,7 +26,7 @@ EMOJI = sorted(set(nr2.EMOJI + [
     "1f419", "1f433", "1f42c", "1f9a6", "1f6e5", "26f5", "1f68c", "1f6b2", "1f34e", "1f34c", "1f353", "1f347", "1f955", "1f966", "1f36a",
     "1f9c1", "1f382", "1f388", "1f3b5", "1f570", "1f42d", "1f412", "1f6cf", "1f9f8", "1f4a4", "1f60a", "1f600", "1f970", "1f44f", "1f9b6",
     "1f44b", "1f333", "1f344", "1f330", "1f994", "1f989", "1f98a", "1f43f", "1f3d6", "1f41a", "1f30a", "1f9fa", "1f96a", "1f9c3", "1f955",
-    "1f36f", "1f95a", "1f33e", "1f69c", "1f3e0", "1f6aa", "1f45f", "1f9b5", "1f9e4", "1f3a9", "1f9e3", "1f4a7", "1f31f", "1f320", "1f6de", "1f697", "1f305", "1f443", "1f32c", "1f309", "1fae7", "1f35c", "1f36e", "1f44d"]))
+    "1f36f", "1f95a", "1f33e", "1f69c", "1f3e0", "1f6aa", "1f45f", "1f9b5", "1f9e4", "1f3a9", "1f9e3", "1f4a7", "1f31f", "1f320", "1f6de", "1f697", "1f305", "1f443", "1f32c", "1f309", "1fae7", "1f35c", "1f36e", "1f44d", "1f682", "1f43b", "1f9ad", "1f40d", "1f418", "1f992", "1f981", "1f427", "1f993", "1f412", "26bd", "1f381", "1f355", "1f7e5", "1f7e2", "1f53a", "2764", "1f524", "1f6b2", "1f648"]))
 
 ITSY = ("G3:.5 C4:.5 C4:.5 C4:.5 D4 E4 | E4:.5 E4:.5 D4:.5 C4:.5 D4 E4 | C4:2 r:2 | "
         "E4 E4:.5 F4:.5 G4:2 | G4 F4:.5 E4:.5 F4 G4 | E4:2 r:2 | "
@@ -83,7 +83,7 @@ def episode():
     G("playroom", "pip", "What dried up the rain?", ["1f319", "1f327", "2600"], 2, "tuck", "The sun. The warm sunshine.")
 
     # ================================================================ 2. Rain at the pond
-    T("pond", ("momo", "Oh no, more rain! Itsy ran outside to the pond!", "1f327", "scared"))
+    T("pond", ("momo", "Oh no, more rain! Itsy ran outside to the pond!", "1f327", "bonk"))
     SONG("Rain Rain Go Away", "pond", 104, RAIN, RAIN_CH,
          [rain("momo", "Rain rain go a-way", "come a-gain an-oth-er day", "now It-sy wants to play", "1f327"),
           rain("pip", "Rain rain go a-way", "come a-gain an-oth-er day", "ducks and frogs want to play", "1f986"),
@@ -143,7 +143,7 @@ def episode():
     G("farm", "pip", "How many bees?", ["t:2", "t:7", "t:5"], 2, "momo", "Five bees! Buzz buzz buzz!", ("1f41d", 5))
 
     # ================================================================ 5. Meadow: Itsy on a flower (calm moment, then wiggles)
-    T("meadow", ("bubbs", "Shh. Itsy is resting on a flower. Let's sing softly.", "1f33c", "sway"))
+    T("meadow", ("bubbs", "Shh. Itsy is resting on a flower. Let's sing softly.", "1f33c", "tweet"))
     SONG("Mary Had a Little Lamb", "meadow", 96, MARY, MARY_CH,
          [dict(feat="1f411", lines=[("momo", "Ma-ry had a lit-tle lamb"), ("all", "lit-tle lamb"), ("all", "lit-tle lamb"),
                                     ("momo", "Ma-ry had a lit-tle lamb its"), ("all", "fleece was white as snow")]),
@@ -188,7 +188,7 @@ def episode():
          lead_col="#7048e8", groove=True)
     G("forest", "momo", "Who hopped up the hill?", ["1f425", "1f41d", "1f577"], 0, "bubbs", "Pip! The little yellow chick!")
     G("forest", "tuck", "What blew the bee away?", ["2600", "1f32c", "1f319"], 1, "pip", "The wind! Whoosh!")
-    T("forest", ("tuck", "Uh oh. A little mouse ran up the clock tower.", "1f42d", "surprised"))
+    T("forest", ("tuck", "Uh oh. A little mouse ran up the clock tower.", "1f42d", "pop"))
     SONG("Hickory Dickory Dock", "forest", 116, HICKORY, HICKORY_CH,
          [hickory("momo", "one", "ran down", "slide"), hickory("tuck", "two", "said boo", "boing"), hickory("pip", "three", "said whee", "slide"),
           hickory("bubbs", "four", "said more", "honk")], lead_col="#c2255c")
@@ -248,8 +248,81 @@ def episode():
     G("beach", "bubbs", "What knocked the bridge down?", ["1f30a", "1f41f", "2600"], 0, "pip", "A big wave! Splash!")
     SONG("The Silly Noodle Dance", "beach", 130, NOODLE, NOODLE_CH, [NOOD(), NOOD()], lead_col="#f76707", groove=True)
 
+    # ================================================================ 9b. Afternoon: bus to the zoo
+    T("road", ("momo", "Itsy climbed onto the zoo train! Let's follow her!", "1f682", "jump"))
+    SONG("The Zoo Train", "road", 118, WHEELS, WHEELS_CH,
+         [train("bubbs", "wheels", "go", "chug", "1f682"), train("pip", "horn", "goes", "toot"), train("momo", "bear", "goes", "grr", "1f43b"),
+          train("tuck", "seal", "goes", "arf", "1f9ad"), train("all", "friends", "go", "yay")],
+         lead_col="#f59f00", groove=True)
+    G("road", "tuck", "What goes toot toot?", ["1f68c", "1f682", "1f6b2"], 1, "pip", "The train! Toot toot!")
+    T("zoo", ("pip", "We made it to the zoo! Who can we see?", "1f981", "jump"))
+    SONG("If You're Ready for the Zoo", "zoo", 126, HAPPY, HAPPY_CH,
+         [trip("bubbs", "clap your hands", "clap", "clap"), trip("momo", "hop like me", "boing", "jump"),
+          trip("tuck", "stomp your feet", "stomp", "jump"), trip("all", "shout hoo-ray", "pop", "jump")],
+         lead_col="#e8590c", groove=True)
+    SONG("Bubbs and Friends Went to the Zoo", "zoo", 116, OLDMAC, OLDMAC_CH,
+         [zoo("pip", "bear", "grr", "1f43b"), zoo("momo", "seal", "arf", "1f9ad"), zoo("tuck", "snake", "hiss", "1f40d"), zoo("all", "owl", "hoo", "1f989")],
+         lead_col="#2f9e44", groove=True)
+    G("zoo", "bubbs", "Who says hiss?", ["1f40d", "1f43b", "1f989"], 0, "momo", "The snake! Hissss!")
+    G("zoo", "pip", "Who says grr?", ["1f9ad", "1f989", "1f43b"], 2, "tuck", "The bear. Grrr. A big brown bear.")
+    G("zoo", "momo", "Who has a long neck?", ["1f418", "1f992", "1f981"], 1, "pip", "The giraffe! So tall!")
+    G("zoo", "tuck", "Who has a long trunk?", ["1f418", "1f993", "1f427"], 0, "bubbs", "The elephant! Toot!")
+    T("zoo", ("momo", "Look! Penguins! Let's count them!", "1f427", "jump"))
+    SONG("Ten Little Penguins", "zoo", 108, TEN, TEN_CH,
+         [tenverse("momo", "pen-guins", "slide", "1f427"), tenverse("pip", "zeb-ras", "run", "1f993"),
+          tenverse("tuck", "li-ons", "roar", "1f981"), tenverse("all", "pen-guins", "slide", "1f427")],
+         tr=5, lead_col="#1c7ed6")
+    G("zoo", "bubbs", "How many penguins?", ["t:6", "t:3", "t:9"], 0, "momo", "Six penguins! Waddle waddle!", ("1f427", 6))
+    G("zoo", "pip", "How many lions?", ["t:2", "t:4", "t:8"], 0, "tuck", "Two lions. Roar. Roar.", ("1f981", 2))
+    T("zoo", ("pip", "That zebra has a name! Let's spell it!", "1f993", "ask"))
+    SONG("Z-E-B-R-A", "zoo", 128, BINGO, BINGO_CH,
+         [zebra("pip", 0), zebra("momo", 1), zebra("tuck", 2), zebra("bubbs", 3), zebra("all", 4), zebra("all", 5)], lead_col="#495057", groove=True)
+    G("zoo", "momo", "Which letter does zebra start with?", ["t:Z", "t:B", "t:M"], 0, "pip", "Z! Z for zebra!")
+    T("zoo", ("momo", "Some animals are hiding! Peekaboo game!", "1f648", "ask"))
+    SONG("Where's the Seal?", "zoo", 104, FRERE, FRERE_CH,
+         [peek("pip", "seal", "1f9ad"), peek("tuck", "snake", "1f40d"), peek("momo", "owl", "1f989")], lead_col="#2b8a3e")
+    G("zoo", "pip", "Who was hiding first?", ["1f9ad", "1f427", "1f412"], 0, "momo", "The seal! Peekaboo, seal!")
+    G("zoo", "bubbs", "Who says hoo hoo?", ["1f427", "1f989", "1f412"], 1, "tuck", "The owl. Hoo hoo.")
+    T("zoo", ("tuck", "Monkeys. Jumping again. Of course.", "1f412", "laugh"))
+    SONG("Five Little Monkeys, Again!", "zoo", 130, MONKEYS, MONKEYS_CH, [monkeys(3, "Three"), monkeys(2, "Two"), monkeys(1, "One")],
+         lead_col="#e8590c", groove=True)
+    G("zoo", "bubbs", "How many monkeys now?", ["t:0", "t:2", "t:5"], 0, "momo", "None! No more monkeys jumping!")
+
+    # ================================================================ 9c. Playground: shapes and letters (top quiz formats)
+    T("playroom", ("bubbs", "Back home! Itsy wants to play a shape game!", "1f577", "jump"))
+    SONG("Can You See a Shape?", "playroom", 112, MARY, MARY_CH,
+         [colour("pip", "round", "a big bounc-y ball", "26bd"), colour("momo", "square", "a big pres-ent box", "1f381"),
+          colour("tuck", "point-y", "a pi-zza slice yum", "1f355", True), colour("bubbs", "star-ry", "a big gold-en star", "2b50", True)],
+         lead_col="#4263eb", groove=True)
+    G("playroom", "momo", "Which one is a circle?", ["1f7e5", "1f7e2", "1f53a"], 1, "pip", "The circle! Round and round!")
+    G("playroom", "tuck", "Which one is a triangle?", ["1f53a", "1f7e2", "1f7e5"], 0, "bubbs", "The triangle! Three pointy corners!")
+    G("playroom", "pip", "Which one is a square?", ["1f7e2", "1f53a", "1f7e5"], 2, "momo", "The square! Four sides!")
+    G("playroom", "bubbs", "Which one is a star?", ["2764", "2b50", "1f7e2"], 1, "tuck", "The star. Twinkle twinkle.")
+    G("playroom", "momo", "Which one is a heart?", ["2b50", "1f53a", "2764"], 2, "pip", "The heart! A big red heart!")
+    T("playroom", ("pip", "Now a letter game! Say it before Bubbs!", "1f524", "ask"))
+    G("playroom", "bubbs", "Which one starts with B? B, b, bee!", ["1f41d", "1f34e", "1f436"], 0, "pip", "The bee! B for bee!")
+    G("playroom", "pip", "Which one starts with A? A, a, apple!", ["1f431", "1f34e", "2600"], 1, "momo", "The apple! A for apple!")
+    G("playroom", "momo", "Which one starts with D? D, d, dog!", ["1f436", "1f41f", "1f42e"], 0, "tuck", "The dog. D for dog. Woof.")
+    G("playroom", "tuck", "Which one starts with F? F, f, fish!", ["1f437", "1f981", "1f41f"], 2, "bubbs", "The fish! F for fish!")
+    G("playroom", "bubbs", "Which one starts with S? S, s, spider!", ["1f577", "1f434", "1f42d"], 0, "pip", "Itsy! S for spider!")
+    T("playroom", ("momo", "Bubble time! Let's count and pop!", "1fae7", "jump"))
+    SONG("Ten Little Bubbles", "playroom", 108, TEN, TEN_CH,
+         [tenverse("bubbs", "bub-bles", "pop", "1fae7"), tenverse("pip", "ap-ples", "yum", "1f34e"), tenverse("all", "bub-bles", "pop", "1fae7")],
+         tr=5, lead_col="#1c7ed6")
+    G("playroom", "tuck", "How many bubbles?", ["t:10", "t:4", "t:7"], 0, "pip", "Ten bubbles! Pop pop pop!", ("1fae7", 10))
+    SONG("Colours All Around", "playroom", 112, MARY, MARY_CH,
+         [colour("momo", "pur-ple", "a juic-y grape bunch", "1f347", True), colour("pip", "red", "a big red ap-ple", "1f34e"),
+          colour("tuck", "or-ange", "a crunch-y car-rot", "1f955", True), colour("bubbs", "blue", "a bub-ble like me", "1fae7")],
+         lead_col="#ae3ec9", groove=True)
+    G("playroom", "pip", "Which one is purple?", ["1f34e", "1f347", "1f955"], 1, "momo", "The grapes! Purple grapes!")
+    G("playroom", "momo", "Which one is orange?", ["1f955", "1f347", "1f34e"], 0, "tuck", "The carrot. Crunchy and orange.")
+    SONG("If You're Happy... Extra Fast!", "playroom", 144, HAPPY, HAPPY_CH,
+         [happy("pip", "clap your hands", "clap", "clap"), happy("tuck", "stomp your feet", "stomp", "jump"), happy("all", "shout hoo-ray", "pop", "jump")],
+         lead_col="#f08c00", groove=True)
+    SONG("Head, Shoulders... Super Fast!", "playroom", 160, HEAD, HEAD_CH, [head("tuck"), head()], lead_col="#e03131", groove=True)
+
     # ================================================================ 10. Sunset: wind down
-    T("sunset", ("momo", "The sun is going down. Itsy is getting sleepy.", "1f305", "sleepy"))
+    T("sunset", ("momo", "The sun is going down. Itsy is getting sleepy.", "1f305", "dong"))
     SONG("Are You Sleepy, Friends?", "sunset", 92, FRERE, FRERE_CH,
          [sleeping("momo", "Are you sleep-y", "Lit-tle Tuck", "time to go to bed now", "dong"),
           sleeping("pip", "Are you yawn-ing", "Mo-mo bun", "stars are com-ing out now", "dong")],
@@ -260,13 +333,13 @@ def episode():
                                       ("momo", "up a-bove the world so high"), ("momo", "like a dia-mond in the sky"),
                                       ("all", "twin-kle twin-kle lit-tle star"), ("all", "how I won-der what you are")])],
          lead_col="#5f3dc4", soft=True)
-    T("night", ("pip", "Look! Itsy is climbing up to see the moon!", "1f319", "surprised"))
+    T("night", ("pip", "Look! Itsy is climbing up to see the moon!", "1f319", "pop"))
     SONG("The Itsy Bitsy Spider, Goodnight", "night", 90, ITSY, ITSY_CH,
          [itsy("all", "The it-sy bit-sy spi-der climbed up to see the moon", "Down came the night and stars came out so soon",
                "Out came a yawn and all the friends said night", "And the it-sy bit-sy spi-der slept in the warm moon-light")],
          lead_col="#5f3dc4", soft=True)
     G("night", "bubbs", "What did Itsy climb up to see?", ["2600", "1f319", "1f308"], 1, "pip", "The moon! Goodnight, moon!")
-    T("night", ("tuck", "Which song was your favourite? Sing it again tomorrow.", "1f3b5", "sleepy"))
+    T("night", ("tuck", "Which song was your favourite? Sing it again tomorrow.", "1f3b5", "dong"))
     S.append(show.Card("night", "See You Next Time!", "More Bubbs & Friends songs coming soon",
                        ("bubbs", "Bye bye! Goodnight, Itsy! Goodnight, friends!")))
     return bfx.same_place_cuts(list(S))
