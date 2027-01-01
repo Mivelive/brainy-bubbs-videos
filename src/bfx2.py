@@ -21,7 +21,7 @@ def _sq_img(who, mouth, blink, arms, look, w, h, angle):
     k = (who, mouth, blink, arms, look, w, h, angle)
     im = _SQ.get(k)
     if im is None:
-        if len(_SQ) > 3000:
+        if len(_SQ) > 400:
             _SQ.clear()
         im = chars.sprite(who, mouth, blink, arms, look).img.resize((w, h), Image.LANCZOS)
         if angle:

@@ -79,12 +79,14 @@ def _draw(who, mouth, blink, arms, look=0):
     u = SS
     ow = 7 * u
     E = lambda x0, y0, x1, y1, fill, out=None: dr.ellipse([x0 * u, y0 * u, x1 * u, y1 * u], fill=fill, outline=out, width=ow if out else 0)
-    arm_a = -55 if arms else 25
+    # arms: 0/1 (both down/up), a float in between, or a (left, right) pair for waving
+    al, ar = (arms if isinstance(arms, tuple) else (arms, arms))
 
     def arms_draw(y, dxo, rx, ry, fill, out):
-        for sx in (-1, 1):
-            ay = y - (70 if arms else 0)
-            _rot_ellipse(dr, (300 + sx * (dxo + (25 if arms else 0))) * u, ay * u, rx * u, ry * u, sx * arm_a + 90, fill, out, ow)
+        for sx, a in ((-1, float(al)), (1, float(ar))):
+            arm_a = 25 - 80 * a
+            ay = y - 70 * a
+            _rot_ellipse(dr, (300 + sx * (dxo + 25 * a)) * u, ay * u, rx * u, ry * u, sx * arm_a + 90, fill, out, ow)
 
     if who == "bubbs":
         arms_draw(440, 205, 52, 30, (120, 215, 250, 255), (40, 120, 230, 255))
