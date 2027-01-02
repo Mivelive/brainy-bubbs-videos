@@ -12,6 +12,14 @@
 
 Every cut opens on a bright song moment within the first second. It has parent-benefit captions ("Brush teeth without the fuss", "Calm bedtime songs"), keeps the Brainy Bubbs logo on screen, and ends on a Subscribe card. One continuous song plays underneath.
 
+**Uploaded to the Brainy Bubbs channel as unlisted (2 Jan 2027):**
+- 30 s wide: https://youtu.be/29SIAqKJmrw
+- 15 s wide: https://youtu.be/iLGLdtQbqwE
+- 6 s bumper: https://youtu.be/aXSBXYfkyro
+- 30 s vertical (Shorts): https://youtu.be/O3nayty_ebc
+
+**Google Ads account:** 601-110-2609 (confirmed by the owner as the Brainy Bubbs account).
+
 Google Ads can only run videos that are on YouTube. Upload each cut to the Brainy Bubbs channel as **Unlisted**. Then the ad's click goes to the full episode "Bubbs' Busy Day" (50 min) or to the channel page.
 
 ## Campaign
