@@ -104,7 +104,7 @@ if __name__ == "__main__":
     import ep15
     pals = (("pip", 260, 880, 300), ("momo", 1660, 880, 300))
     wide("bedroom.png", ep15.TITLE + "!", "bubbs", [("1faa5", 1430, 560, 250, 10), ("1f6c1", 480, 540, 260, -8)],
-         f"{REPO}/covers/songs/{ep15.SLUG}.jpg", length="1 Hour", pals=pals)
+         f"{REPO}/covers/songs/{ep15.SLUG}.jpg", length="50 Min", pals=pals)
     tallc("bedroom.png", ep15.TITLE + "!", "bubbs", [("1faa5", 860, 1080, 240, 10), ("1f6c1", 210, 560, 220, -8)],
           f"{REPO}/covers/tall/ep15-bubbs-busy-day.jpg", sub="Routine Songs \u2022 Episode 15",
           pals=(("pip", 200, 1230, 260), ("tuck", 880, 1240, 240)))
