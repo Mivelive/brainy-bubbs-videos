@@ -2,9 +2,9 @@
 
 Every queued post on YouTube, TikTok and Instagram already has its own designed cover. These 27 slots (21 posts, from 19–21 Dec, before the cover rule) went out without one. The scheduler can't edit a post after it's published, so set these by hand. Each row links the live post and its cover.
 
-## YouTube videos (5): set in YouTube Studio
+## YouTube videos (5): done
 
-Open the video in YouTube Studio → **Details** → **Thumbnail** → **Upload file**, choose the cover, then **Save**.
+All 5 thumbnails were set through the YouTube connection on 2 Jan 2027. Nothing left to do here.
 
 | Video | Live post | Cover |
 |---|---|---|
