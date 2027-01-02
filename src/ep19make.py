@@ -45,8 +45,51 @@ def enc(out, vf_in, audio, dur, extra_v=()):
     """Encode frames (list of file pattern) + audio into a uniform part."""
 
 
+FIX = {"bubs": "Bubbs", "bubs.": "Bubbs.", "bub's": "Bubbs'", "whew!": "Whoooo!", "up?": "Up!"}
+LESSON = {"ball", "up", "more", "moo", "baa", "woof", "uh-oh", "mama", "dada", "all", "done", "hi", "bye-bye"}
+
+
+def caption_ass(key, out):
+    """Big clear captions for every spoken line, the lesson word in colour, timed from the voice's word timings."""
+    words = json.load(open(f"{D}/tx.json"))[key]
+    off = json.load(open(f"{D}/offsets.json")).get(key, 0)
+    ws = []
+    for a, b, w in words:
+        if w.startswith("-") and ws:
+            ws[-1] = [ws[-1][0], b, ws[-1][2] + w]
+        else:
+            ws.append([a, b, FIX.get(w.lower(), w)])
+    phrases, cur = [], []
+    for w in ws:
+        if cur and (w[0] - cur[-1][1] > .45 or cur[-1][2][-1] in ".!?" or len(cur) >= 7):
+            phrases.append(cur)
+            cur = []
+        cur.append(w)
+    if cur:
+        phrases.append(cur)
+    ts = lambda t: f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}"
+    lines = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1920", "PlayResY: 1080", "", "[V4+ Styles]",
+             "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
+             "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+             "Style: Cap,Baloo 2,124,&H00602A3C,&H00602A3C,&H00FFFFFF,&H64000000,1,0,0,0,100,100,1,0,3,28,0,2,80,80,55,1",
+             "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
+    for i, p in enumerate(phrases):
+        t0 = p[0][0] + off - .08
+        t1 = min(p[-1][1] + off + .7, phrases[i + 1][0][0] + off - .1) if i + 1 < len(phrases) else p[-1][1] + off + 1.0
+        txt = []
+        for w in p:
+            core = w[2].lower().strip(",.!?'")
+            txt.append("{\\c&H009650FF&}" + w[2] + "{\\c&H00602A3C&}" if core in LESSON else w[2])
+        lines.append(f"Dialogue: 0,{ts(max(0, t0))},{ts(t1)},Cap,,0,0,0,,{' '.join(txt)}")
+    open(out, "w").write("\n".join(lines) + "\n")
+
+
 def norm_clip(src, out, grade=True):
-    vf = f"scale={W}:{H}:flags=lanczos,fps={FPS}" + ("," + GRADE if grade else "") + ",format=yuv420p"
+    key = os.path.basename(src)[:-4]
+    ass = f"{T}/{key}.ass"
+    caption_ass(key, ass)
+    vf = (f"scale={W}:{H}:flags=lanczos,fps={FPS}" + ("," + GRADE if grade else "") +
+          f",subtitles={ass}:fontsdir={config.ROOT}/assets,format=yuv420p")
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-vf", vf, "-af",
          f"loudnorm=I=-16:TP=-1.5:LRA=9,aresample={SR}", "-ac", "2", "-c:v", "libx264", "-preset", "medium",
          "-crf", "19", "-c:a", "aac", "-b:a", "192k", out])
