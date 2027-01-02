@@ -61,3 +61,18 @@ Google Ads can only run videos that are on YouTube. Upload each cut to the Brain
 
 - Never target children with personalised ads. Children are reached only through the content they watch, with non-personalised ads on made-for-kids videos.
 - Ads must not urge kids, or ask parents, to buy anything. These ads only invite people to watch free videos and subscribe.
+
+## LIVE campaign (created 2 Jan 2027 via Zapier → Google Ads API)
+- Campaign: **Brainy Bubbs | YouTube | Demand Gen | Ep15 Busy Day** (id 24696180628), account 601-110-2609, AUD.
+- Budget: A$30/day (budget id 16215079184). Bidding: Maximize clicks. Landing: the Brainy Bubbs YouTube channel.
+- Channels: YouTube in-stream, in-feed and Shorts only (Discover, Gmail, Display switched off).
+- Countries (per ad group): US, UK, Canada, Australia, Ireland, New Zealand. Language: English.
+- Ad group 1 "Parents of toddlers & preschoolers" (200971509577): audience 369754331 = ages 25–54 AND (Parents of Infants/Toddlers/Preschoolers, custom search segment 1055276346 of 20 parent search terms, in-market Baby & Children's Products, Homeschooling Parents).
+- Ad group 2 "Kids music & nursery rhyme fans" (202876594749): audience 369754334 = custom segment 1055276349 (18 kids-music interest terms: nursery rhymes, kids songs, cocomelon, super simple songs, pinkfong, ms rachel, blippi…).
+- Ads: one video responsive ad per group with all 4 cuts, 5 headlines, 2 long headlines, 2 descriptions, square logo.
+- Note: budget is shared by the campaign, not split per ad group; Google shifts spend to whichever group performs.
+
+### Improvement loop
+- Day 3: check approval, spend, views/clicks per group; fix any policy issue.
+- Day 7: compare ad groups; move weak segments out; add new search terms from what works.
+- Each new episode: cut new 30/15/6 s + vertical ads and add them to the ads.
